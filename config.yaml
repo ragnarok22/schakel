@@ -10,3 +10,10 @@ audio:
   wake_word: "alexa"
   stt_model: "tiny"
   tts_voice: "es_ES-davefx-medium.onnx"
+
+llm:
+  ollama_url: "http://localhost:11434"
+  router_model: "llama3:8b"
+  general_model: "llama3:8b"
+  domotica_model: "llama3:8b"
+  use_cloud: false

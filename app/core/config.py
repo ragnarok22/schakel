@@ -21,10 +21,22 @@ class AudioConfig(BaseModel):
     tts_voice: str = "es_ES-davefx-medium.onnx"
 
 
+class LLMConfig(BaseModel):
+    ollama_url: str = "http://localhost:11434"
+    router_model: str = "llama3:8b"
+    general_model: str = "llama3:8b"
+    domotica_model: str = "llama3:8b"
+    cloud_api_key: str = ""
+    cloud_base_url: str = "https://api.openai.com/v1"
+    cloud_model: str = "gpt-4o-mini"
+    use_cloud: bool = False
+
+
 class AppConfig(BaseModel):
     server: ServerConfig
     home_assistant: HomeAssistantConfig
     audio: AudioConfig = AudioConfig()
+    llm: LLMConfig = LLMConfig()
 
 
 def load_config(config_path: str = "config.yaml") -> AppConfig:

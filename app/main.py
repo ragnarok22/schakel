@@ -8,7 +8,12 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 
 from app.core.config import load_config
 from app.services.audio.stt import SpeechToText
+from app.services.audio.tts import TextToSpeech
 from app.services.audio.wakeword import WakeWordDetector
+from app.services.home_assistant.client import HomeAssistantClient
+from app.services.llm.cloud import CloudLLM
+from app.services.llm.local import LocalLLM
+from app.services.llm.router import IntentRouter
 
 # 3 seconds of 16 kHz, 16-bit mono PCM
 RECORDING_LIMIT = 16000 * 2 * 3
@@ -32,6 +37,34 @@ async def lifespan(application: FastAPI) -> AsyncGenerator[None]:
         model_size=config.audio.stt_model,
         language=config.audio.stt_language,
     )
+    application.state.tts_engine = TextToSpeech(
+        voice_model=config.audio.tts_voice,
+    )
+
+    local_llm = LocalLLM(ollama_url=config.llm.ollama_url)
+    cloud_llm = None
+    if config.llm.cloud_api_key:
+        cloud_llm = CloudLLM(
+            api_key=config.llm.cloud_api_key,
+            base_url=config.llm.cloud_base_url,
+            model=config.llm.cloud_model,
+        )
+
+    ha_client = HomeAssistantClient(
+        url=config.home_assistant.url,
+        token=config.home_assistant.token,
+    )
+
+    application.state.router = IntentRouter(
+        local_llm=local_llm,
+        cloud_llm=cloud_llm,
+        ha_client=ha_client,
+        router_model=config.llm.router_model,
+        domotica_model=config.llm.domotica_model,
+        general_model=config.llm.general_model,
+        use_cloud=config.llm.use_cloud,
+    )
+
     print(
         f"Schakel Voice ready on {config.server.host}:{config.server.port} "
         f"| wake_word={config.audio.wake_word} stt_model={config.audio.stt_model}"
@@ -60,6 +93,8 @@ async def audio_pipeline(websocket: WebSocket):
 
     ww_detector: WakeWordDetector = websocket.app.state.ww_detector
     stt_engine: SpeechToText = websocket.app.state.stt_engine
+    tts_engine: TextToSpeech = websocket.app.state.tts_engine
+    router: IntentRouter = websocket.app.state.router
 
     state = VoiceState.LISTENING
     audio_buffer = bytearray()
@@ -85,9 +120,18 @@ async def audio_pipeline(websocket: WebSocket):
                             stt_engine.transcribe, bytes(audio_buffer)
                         )
                         print(f"Transcription: {text}")
-                        # TODO: Phase 3 -> send text to LLM/HA router
+
+                        if text.strip():
+                            result = await router.route(text)
+                            print(f"Intent: {result.intent} | Response: {result.text}")
+
+                            audio_response = await asyncio.to_thread(
+                                tts_engine.synthesize, result.text
+                            )
+                            await websocket.send_bytes(audio_response)
+
                     except Exception as exc:
-                        print(f"Transcription error: {exc}")
+                        print(f"Pipeline error: {exc}")
                     finally:
                         audio_buffer = bytearray()
                         state = VoiceState.LISTENING
