@@ -23,9 +23,7 @@ def load_config(config_path: str = "config.yaml") -> AppConfig:
     path = Path(config_path)
 
     if not path.exists():
-        raise FileNotFoundError(
-            f"Configuration file not found at: {config_path}"
-        )
+        raise FileNotFoundError(f"Configuration file not found at: {config_path}")
 
     with open(path, "r", encoding="utf-8") as f:
         data = yaml.safe_load(f)

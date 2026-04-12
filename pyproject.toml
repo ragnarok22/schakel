@@ -11,3 +11,9 @@ dependencies = [
     "uvicorn>=0.44.0",
     "websockets>=16.0",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.3",
+    "ruff>=0.15.10",
+]
