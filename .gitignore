@@ -38,6 +38,12 @@ pip-wheel-metadata/
 # Spotify OAuth token cache
 .spotify_cache
 
+# Local model files
+models/
+
+# Local config
+config.yaml
+
 # Logs and local editor state
 *.log
 .DS_Store
