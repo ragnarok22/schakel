@@ -14,6 +14,7 @@ from app.services.home_assistant.client import HomeAssistantClient
 from app.services.llm.cloud import CloudLLM
 from app.services.llm.local import LocalLLM
 from app.services.llm.router import IntentRouter
+from app.schemas.models import HealthResponse
 from app.services.music.spotify import SpotifyClient
 
 # 3 seconds of 16 kHz, 16-bit mono PCM
@@ -85,17 +86,33 @@ async def lifespan(application: FastAPI) -> AsyncGenerator[None]:
     yield
 
 
+OPENAPI_TAGS = [
+    {
+        "name": "Health",
+        "description": "Service health and readiness checks.",
+    },
+    {
+        "name": "Voice Pipeline",
+        "description": "Real-time audio streaming via WebSocket for wake-word detection, "
+        "speech-to-text, intent routing, and text-to-speech.",
+    },
+]
+
 app = FastAPI(
     title="Schakel Voice",
     description="Orchestrator middleware for home automation and local voice assistance.",
     version="0.1.0",
     lifespan=lifespan,
+    docs_url="/docs",
+    redoc_url="/redoc",
+    openapi_url="/openapi.json",
+    openapi_tags=OPENAPI_TAGS,
 )
 
 
-@app.get("/")
+@app.get("/", response_model=HealthResponse, tags=["Health"])
 async def health_check():
-    return {"status": "online", "service": "Schakel Voice"}
+    return HealthResponse(status="online", service="Schakel Voice")
 
 
 @app.websocket("/ws/audio")

@@ -3,6 +3,13 @@ from enum import Enum
 from pydantic import BaseModel
 
 
+class HealthResponse(BaseModel):
+    """Health check response."""
+
+    status: str
+    service: str
+
+
 class Intent(str, Enum):
     DOMOTICA = "DOMOTICA"
     MUSICA = "MUSICA"
