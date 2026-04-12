@@ -91,16 +91,17 @@ OPENAPI_TAGS = [
         "name": "Health",
         "description": "Service health and readiness checks.",
     },
-    {
-        "name": "Voice Pipeline",
-        "description": "Real-time audio streaming via WebSocket for wake-word detection, "
-        "speech-to-text, intent routing, and text-to-speech.",
-    },
 ]
 
 app = FastAPI(
     title="Schakel Voice",
-    description="Orchestrator middleware for home automation and local voice assistance.",
+    description=(
+        "Orchestrator middleware for home automation and local voice assistance.\n\n"
+        "## WebSocket\n\n"
+        "**`WS /ws/audio`** — Real-time voice pipeline. Streams 16-bit PCM audio "
+        "at 16 kHz mono for wake-word detection, speech-to-text, intent routing, "
+        "and text-to-speech. Not shown here due to OpenAPI limitations."
+    ),
     version="0.1.0",
     lifespan=lifespan,
     docs_url="/docs",
