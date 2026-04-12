@@ -1,8 +1,9 @@
 # Schakel Voice
 
+[![CI](https://github.com/ragnarok22/schakel/actions/workflows/ci.yml/badge.svg)](https://github.com/ragnarok22/schakel/actions/workflows/ci.yml)
+[![Docs](https://github.com/ragnarok22/schakel/actions/workflows/docs.yml/badge.svg)](https://github.com/ragnarok22/schakel/actions/workflows/docs.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.13+](https://img.shields.io/badge/python-3.13+-blue.svg)](https://www.python.org/downloads/)
-[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-blue.svg)](https://ragnarok22.github.io/schakel/)
 
 Orchestrator middleware for home automation and local voice assistance. Schakel sits between a voice satellite (M5Stack Atom Echo) and Home Assistant, routing spoken commands through STT, an intent classifier, and specialized agents before responding via TTS.
 
