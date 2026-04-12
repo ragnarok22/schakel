@@ -26,12 +26,12 @@ Add intelligence to the transcribed text and connect it to the home infrastructu
 - **TTS** — Implemented `services/audio/tts.py`. Piper voice synthesis with automatic resampling from model native rate to 16 kHz for satellite compatibility.
 - **Main Loop** — Wired the full pipeline: Whisper transcribes -> router classifies intent -> agent handles (HA action or LLM response) -> Piper synthesizes audio -> WebSocket sends bytes back to satellite.
 
-## Phase 4: Deployment and Satellites (pending)
+## Phase 4: Deployment and Satellites (done)
 
 Move the project out of the dev environment and onto real hardware.
 
-- **Containerization** — Write the `Dockerfile` and `compose.yaml` to package the FastAPI app with the system dependencies required for audio processing. Deploy the container on the Ubuntu server.
-- **Hardware** — Flash the M5Stack Atom Echo using ESPHome. Configure its firmware to point directly at the Schakel container's IP and port.
+- **Containerization** — Two-stage `Dockerfile` (uv builder + slim runtime with `libgomp1`) and `compose.yaml` with Schakel + Ollama services. Volume mounts for `config.yaml` (secrets), HuggingFace model cache (Whisper), and piper voice files. Docker-aware `config.yaml.example` template. Added `docker-build`, `docker-up`, `docker-down`, and `docker-logs` Makefile targets.
+- **Hardware** — ESPHome config for the M5Stack Atom Echo (`esphome/atom-echo.yaml`): I2S microphone, I2S speaker, status LED, button, WiFi. Note: a custom ESPHome external component is needed to bridge the Atom Echo to Schakel's raw WebSocket protocol (the built-in `voice_assistant` speaks HA's pipeline protocol).
 
 ## Phase 5: The DJ (pending)
 
