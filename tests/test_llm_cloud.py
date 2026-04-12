@@ -22,7 +22,7 @@ async def test_chat_sends_correct_request():
         llm = CloudLLM(
             api_key="sk-test",
             base_url="https://api.openai.com/v1",
-            model="gpt-4o-mini",
+            model="gpt-5.4-mini",
         )
         result = await llm.chat(
             system_prompt="Responde en español.",
@@ -33,7 +33,7 @@ async def test_chat_sends_correct_request():
     call_kwargs = mock_client.post.call_args
     assert "Bearer sk-test" in call_kwargs.kwargs["headers"]["Authorization"]
     body = call_kwargs.kwargs["json"]
-    assert body["model"] == "gpt-4o-mini"
+    assert body["model"] == "gpt-5.4-mini"
     assert len(body["messages"]) == 2
 
 

@@ -6,7 +6,7 @@ class CloudLLM:
         self,
         api_key: str,
         base_url: str = "https://api.openai.com/v1",
-        model: str = "gpt-4o-mini",
+        model: str = "gpt-5.4-mini",
     ) -> None:
         self._api_key = api_key
         self._base_url = base_url.rstrip("/")

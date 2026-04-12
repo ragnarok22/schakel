@@ -21,7 +21,7 @@ llm:
   use_cloud: false
   # cloud_api_key: ""
   # cloud_base_url: "https://api.openai.com/v1"
-  # cloud_model: "gpt-4o-mini"
+  # cloud_model: "gpt-5.4-mini"
 
 spotify:
   client_id: ""                              # From https://developer.spotify.com/dashboard
