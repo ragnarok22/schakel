@@ -1,50 +1,49 @@
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+
 import uvicorn
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 
+from app.core.config import load_config
+
+
+@asynccontextmanager
+async def lifespan(application: FastAPI) -> AsyncGenerator[None]:
+    config = load_config()
+    application.state.config = config
+    print(f"Schakel Voice starting on {config.server.host}:{config.server.port}")
+    print(f"Home Assistant URL: {config.home_assistant.url}")
+    yield
+
+
 app = FastAPI(
     title="Schakel Voice",
-    description="Middleware orquestador para domótica y asistencia de voz 100% local.",
+    description="Orchestrator middleware for home automation and local voice assistance.",
     version="0.1.0",
+    lifespan=lifespan,
 )
 
 
-@app.on_event("startup")
-async def startup_event():
-    # Aquí cargaremos el config.yaml y validaremos que todo esté correcto
-    print("🎙️ Schakel Voice iniciando...")
-    print("🔗 Conectando con Home Assistant...")
-
-
 @app.get("/")
-async def root():
+async def health_check():
     return {"status": "online", "service": "Schakel Voice"}
 
 
 @app.websocket("/ws/audio")
-async def audio_endpoint(websocket: WebSocket):
-    """
-    Este es el túnel principal. El M5Stack enviará el audio por aquí
-    y por aquí mismo le devolveremos la respuesta hablada.
-    """
+async def audio_parrot(websocket: WebSocket):
+    """Parrot mode: receives audio bytes and echoes them back unchanged."""
     await websocket.accept()
-    print("📡 Satélite de voz conectado.")
+    print("Voice satellite connected.")
 
     try:
         while True:
-            # 1. Recibir un fragmento de audio en bytes
             audio_chunk = await websocket.receive_bytes()
-
-            # TODO: Pasar a openWakeWord
-            # TODO: Si hay palabra de activación -> Whisper -> Router LLM -> Piper -> Devolver Audio
-
-            # Simulamos devolver un byte vacío para mantener el loop vivo en este ejemplo
-            await websocket.send_bytes(b"")
-
+            await websocket.send_bytes(audio_chunk)
     except WebSocketDisconnect:
-        print("Satélite desconectado.")
-    except Exception as e:
-        print(f"Error en el flujo de audio: {e}")
+        print("Voice satellite disconnected.")
+    except Exception as exc:
+        print(f"Error in audio stream: {exc}")
 
 
 if __name__ == "__main__":
-    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run("app.main:app", host="0.0.0.0", port=8000, reload=True)
