@@ -14,9 +14,17 @@ class HomeAssistantConfig(BaseModel):
     token: str
 
 
+class AudioConfig(BaseModel):
+    wake_word: str = "alexa"
+    stt_model: str = "tiny"
+    stt_language: str = "es"
+    tts_voice: str = "es_ES-davefx-medium.onnx"
+
+
 class AppConfig(BaseModel):
     server: ServerConfig
     home_assistant: HomeAssistantConfig
+    audio: AudioConfig = AudioConfig()
 
 
 def load_config(config_path: str = "config.yaml") -> AppConfig:
