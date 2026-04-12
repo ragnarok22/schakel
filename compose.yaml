@@ -1,6 +1,7 @@
 services:
   schakel:
-    build: .
+    image: ghcr.io/ragnarok22/schakel:latest
+    # build: .  # uncomment to build locally instead
     ports:
       - "8000:8000"
     volumes:

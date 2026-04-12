@@ -155,14 +155,21 @@ An ESPHome config for the M5Stack Atom Echo is included at `esphome/atom-echo.ya
 
 ## Docker
 
+Pre-built images are published to GitHub Container Registry on every release:
+
 ```bash
-make docker-build   # Build the image
+docker pull ghcr.io/ragnarok22/schakel:latest
+```
+
+Or use Docker Compose to start Schakel and Ollama together:
+
+```bash
 make docker-up      # Start Schakel + Ollama containers
 make docker-down    # Stop containers
 make docker-logs    # Tail Schakel logs
 ```
 
-The `compose.yaml` runs Schakel and Ollama as services, with volume mounts for config, HuggingFace model cache, and Piper voice files. See the [deployment docs](https://ragnarok22.github.io/schakel/deployment/docker/) for details.
+See the [deployment docs](https://ragnarok22.github.io/schakel/deployment/docker/) for configuration, volume mounts, and local build instructions.
 
 ## Development
 

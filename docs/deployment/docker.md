@@ -1,12 +1,11 @@
 # Docker Deployment
 
-Schakel includes a Docker setup with a two-stage Dockerfile and a Compose file that runs both Schakel and Ollama.
+Schakel publishes pre-built Docker images to the GitHub Container Registry. The Compose file runs both Schakel and Ollama.
 
 ## Quick Start
 
 ```bash
-# Build and start all services
-make docker-build
+# Start all services (pulls the image automatically)
 make docker-up
 
 # Check logs
@@ -16,6 +15,15 @@ make docker-logs
 make docker-down
 ```
 
+!!! tip "Using a specific version"
+    By default, `compose.yaml` uses the `latest` tag. To pin a version, edit the image reference:
+
+    ```yaml
+    image: ghcr.io/ragnarok22/schakel:1.2.3
+    ```
+
+    Available tags follow semver: `1.2.3` (exact), `1.2` (latest patch), `1` (latest minor).
+
 ## Docker Compose
 
 The `compose.yaml` defines two services:
@@ -23,7 +31,8 @@ The `compose.yaml` defines two services:
 ```yaml
 services:
   schakel:
-    build: .
+    image: ghcr.io/ragnarok22/schakel:latest
+    # build: .  # uncomment to build locally instead
     ports:
       - "8000:8000"
     volumes:
@@ -72,6 +81,24 @@ volumes:
 | `huggingface-cache:/root/.cache/huggingface` | Whisper STT models (auto-downloaded on first run) |
 | `./models/piper:/app/models/piper:ro` | Piper TTS voice files (read-only) |
 | `ollama-data:/root/.ollama` | Ollama LLM models |
+
+## Building Locally
+
+If you prefer to build the image yourself instead of using the pre-built one, switch `compose.yaml` to use a local build:
+
+```yaml
+services:
+  schakel:
+    # image: ghcr.io/ragnarok22/schakel:latest
+    build: .
+```
+
+Then build and start:
+
+```bash
+make docker-build
+make docker-up
+```
 
 ## Dockerfile
 
