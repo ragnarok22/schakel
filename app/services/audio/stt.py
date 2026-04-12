@@ -17,4 +17,4 @@ class SpeechToText:
             beam_size=5,
             language=self.language,
         )
-        return " ".join(segment.text for segment in segments).strip()
+        return "".join(segment.text for segment in segments).strip()
