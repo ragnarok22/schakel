@@ -4,18 +4,52 @@ Orchestrator middleware for home automation and local voice assistance. Schakel 
 
 ## Architecture
 
-```
-Satellite (mic) ──WebSocket──▶ Schakel ──▶ STT (Whisper)
-                                 │
-                            Intent Router
-                           ╱      │      ╲
-                     Domótica   Música   General
-                        │         │         │
-                  Home Assistant  Spotify   LLM
-                        ╲         │        ╱
-                         ◀── TTS ◀─┘──────╯
-                              │
-              Satellite (speaker) ◀─────────╯
+```mermaid
+flowchart TB
+    subgraph Satellite["🎙️ Voice Satellite"]
+        mic[Microphone]
+        speaker[Speaker]
+    end
+
+    subgraph Schakel["⚙️ Schakel Middleware"]
+        ws["WebSocket\n/ws/audio"]
+        ww[Wake Word\nDetection]
+        stt["STT\n(Whisper)"]
+        router{{"Intent Router\n(Classifier LLM)"}}
+        tts["TTS Engine"]
+
+        ws --> ww --> stt --> router
+        tts --> ws
+    end
+
+    subgraph Agents["🤖 Specialized Agents"]
+        domotica["Domótica Agent\n(HA Translator)"]
+        musica["Música Agent"]
+        general["General Agent\n(Conversational)"]
+    end
+
+    subgraph External["🌐 External Services"]
+        ha["Home Assistant\nAPI"]
+        spotify["Spotify\nAPI"]
+        llm_local["Local LLM\n(Llama)"]
+        llm_cloud["Cloud LLM\n(GPT / Claude)"]
+    end
+
+    mic -- "audio bytes" --> ws
+    ws -- "audio bytes" --> speaker
+
+    router -- "DOMOTICA" --> domotica
+    router -- "MUSICA" --> musica
+    router -- "GENERAL" --> general
+
+    domotica -- "JSON action" --> ha
+    musica --> spotify
+    general --> llm_local
+    general --> llm_cloud
+
+    domotica -- "confirmation" --> tts
+    musica -- "response" --> tts
+    general -- "response" --> tts
 ```
 
 ## Prerequisites
