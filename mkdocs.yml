@@ -1,0 +1,89 @@
+site_name: Schakel Voice
+site_url: https://ragnarok22.github.io/schakel/
+site_description: Voice assistant orchestrator bridging M5Stack Atom Echo to Home Assistant, Spotify, and LLMs.
+site_author: Reinier Hernandez
+repo_url: https://github.com/ragnarok22/schakel
+repo_name: ragnarok22/schakel
+edit_uri: edit/main/docs/
+dev_addr: "127.0.0.1:8001"
+
+theme:
+  name: material
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: amber
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: indigo
+      accent: amber
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.code.annotate
+    - toc.follow
+  icon:
+    repo: fontawesome/brands/github
+
+nav:
+  - Home: index.md
+  - Getting Started:
+      - getting-started/index.md
+      - Installation: getting-started/installation.md
+      - Configuration: getting-started/configuration.md
+  - Hardware:
+      - M5Stack Atom Echo: hardware/atom-echo.md
+  - Architecture:
+      - architecture/index.md
+      - Agents: architecture/agents.md
+  - Deployment:
+      - Docker: deployment/docker.md
+  - Reference:
+      - Config Reference: reference/config-reference.md
+      - API Endpoints: reference/api.md
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.keys
+  - pymdownx.mark
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/ragnarok22/schakel
