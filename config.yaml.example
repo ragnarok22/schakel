@@ -1,0 +1,23 @@
+server:
+  host: "0.0.0.0"
+  port: 8000
+
+home_assistant:
+  url: "http://192.168.1.100:8123"          # LAN IP of your HA instance
+  token: "your_long_lived_access_token_here"
+
+audio:
+  wake_word: "alexa"
+  stt_model: "tiny"                          # Downloads from HuggingFace on first run
+  stt_language: "es"
+  tts_voice: "/app/models/piper/es_ES-davefx-medium.onnx"  # Absolute path inside the container
+
+llm:
+  ollama_url: "http://ollama:11434"          # Docker service name (use host IP if running Ollama externally)
+  router_model: "llama3:8b"
+  general_model: "llama3:8b"
+  domotica_model: "llama3:8b"
+  use_cloud: false
+  # cloud_api_key: ""
+  # cloud_base_url: "https://api.openai.com/v1"
+  # cloud_model: "gpt-4o-mini"
