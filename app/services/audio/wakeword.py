@@ -4,7 +4,7 @@ from openwakeword.model import Model
 
 class WakeWordDetector:
     def __init__(self, wake_word_name: str = "alexa") -> None:
-        self.model = Model(wakeword_models=[wake_word_name])
+        self.model = Model()
         self.wake_word_name = wake_word_name
 
     def process_chunk(self, audio_bytes: bytes) -> bool:
