@@ -17,7 +17,14 @@ llm:
   router_model: "llama3:8b"
   general_model: "llama3:8b"
   domotica_model: "llama3:8b"
+  musica_model: "llama3:8b"
   use_cloud: false
   # cloud_api_key: ""
   # cloud_base_url: "https://api.openai.com/v1"
   # cloud_model: "gpt-4o-mini"
+
+spotify:
+  client_id: ""                              # From https://developer.spotify.com/dashboard
+  client_secret: ""
+  redirect_uri: "http://localhost:8888/callback"
+  token_cache_path: ".spotify_cache"         # Run 'python -m app.services.music.spotify' after configuring

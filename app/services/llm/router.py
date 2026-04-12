@@ -1,10 +1,11 @@
 import json
 import logging
 
-from app.schemas.models import HAAction, Intent, RouterResponse
+from app.schemas.models import HAAction, Intent, MusicAction, RouterResponse
 from app.services.home_assistant.client import HomeAssistantClient
 from app.services.llm.cloud import CloudLLM
 from app.services.llm.local import LocalLLM
+from app.services.music.spotify import SpotifyClient
 
 logger = logging.getLogger(__name__)
 
@@ -94,6 +95,65 @@ DOMOTICA_JSON_SCHEMA = {
     "required": ["domain", "service", "target", "service_data", "confirmation"],
 }
 
+MUSICA_SYSTEM_PROMPT = """\
+Eres un traductor de lenguaje natural a comandos de música de Spotify. \
+El usuario te dice qué quiere hacer y tú respondes EXCLUSIVAMENTE con un JSON \
+que describe la acción.
+
+Acciones disponibles:
+- play_track: reproducir una canción específica (query = nombre de la canción y/o artista)
+- play_artist: reproducir música de un artista (query = nombre del artista)
+- play_album: reproducir un álbum (query = nombre del álbum y/o artista)
+- play_playlist: reproducir una lista de reproducción (query = nombre de la lista)
+- pause: pausar la reproducción
+- resume: reanudar la reproducción
+- next: siguiente canción
+- previous: canción anterior
+- volume: ajustar el volumen (value = número entre 0 y 100)
+
+Responde SOLO con un JSON con esta estructura, sin texto adicional:
+{{
+  "action": "play_track",
+  "query": "Despacito Luis Fonsi",
+  "value": null,
+  "confirmation": "Reproduciendo Despacito de Luis Fonsi."
+}}
+
+Para pause, resume, next, previous: query y value deben ser null.
+Para volume: query debe ser null, value debe ser el porcentaje.
+Para play_*: value debe ser null, query debe incluir la búsqueda.
+
+Si el usuario dice "pon música" sin especificar qué, usa action "resume" con \
+confirmation "Reanudando la música.".
+
+El campo "confirmation" debe ser una frase breve en español confirmando la acción \
+(máximo 1 frase, sin formato markdown).\
+"""
+
+MUSICA_JSON_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "action": {
+            "type": "string",
+            "enum": [
+                "play_track",
+                "play_artist",
+                "play_album",
+                "play_playlist",
+                "pause",
+                "resume",
+                "next",
+                "previous",
+                "volume",
+            ],
+        },
+        "query": {"type": ["string", "null"]},
+        "value": {"type": ["integer", "null"]},
+        "confirmation": {"type": "string"},
+    },
+    "required": ["action", "query", "value", "confirmation"],
+}
+
 
 class IntentRouter:
     def __init__(
@@ -101,17 +161,21 @@ class IntentRouter:
         local_llm: LocalLLM,
         cloud_llm: CloudLLM | None,
         ha_client: HomeAssistantClient,
+        spotify_client: SpotifyClient | None = None,
         router_model: str = "llama3:8b",
         domotica_model: str = "llama3:8b",
         general_model: str = "llama3:8b",
+        musica_model: str = "llama3:8b",
         use_cloud: bool = False,
     ) -> None:
         self._local = local_llm
         self._cloud = cloud_llm
         self._ha = ha_client
+        self._spotify = spotify_client
         self._router_model = router_model
         self._domotica_model = domotica_model
         self._general_model = general_model
+        self._musica_model = musica_model
         self._use_cloud = use_cloud and cloud_llm is not None
 
     async def route(self, text: str) -> RouterResponse:
@@ -121,10 +185,7 @@ class IntentRouter:
         if intent == Intent.DOMOTICA:
             return await self._handle_domotica(text)
         elif intent == Intent.MUSICA:
-            return RouterResponse(
-                intent=Intent.MUSICA,
-                text="La música no está disponible todavía.",
-            )
+            return await self._handle_musica(text)
         else:
             return await self._handle_general(text)
 
@@ -191,6 +252,81 @@ class IntentRouter:
             intent=Intent.DOMOTICA,
             text=confirmation,
             actions=[action],
+        )
+
+    async def _handle_musica(self, text: str) -> RouterResponse:
+        """Translate natural language to a music command, execute it, return confirmation."""
+        if self._spotify is None or not self._spotify.available:
+            return RouterResponse(
+                intent=Intent.MUSICA,
+                text="La música no está disponible todavía.",
+            )
+
+        try:
+            raw = await self._local.chat_json(
+                system_prompt=MUSICA_SYSTEM_PROMPT,
+                user_message=text,
+                model=self._musica_model,
+                json_schema=MUSICA_JSON_SCHEMA,
+            )
+            parsed = json.loads(raw)
+            confirmation = parsed.pop("confirmation", "Hecho.")
+            music_action = MusicAction(
+                action=parsed["action"],
+                query=parsed.get("query"),
+                value=parsed.get("value"),
+            )
+        except (json.JSONDecodeError, KeyError, ValueError) as exc:
+            logger.error("MUSICA action parsing failed: %s", exc)
+            return RouterResponse(
+                intent=Intent.MUSICA,
+                text="Lo siento, no he entendido qué música quieres.",
+            )
+
+        try:
+            match music_action.action:
+                case "play_track":
+                    result_text = await self._spotify.play_track(
+                        music_action.query or ""
+                    )
+                case "play_artist":
+                    result_text = await self._spotify.play_artist(
+                        music_action.query or ""
+                    )
+                case "play_album":
+                    result_text = await self._spotify.play_album(
+                        music_action.query or ""
+                    )
+                case "play_playlist":
+                    result_text = await self._spotify.play_playlist(
+                        music_action.query or ""
+                    )
+                case "pause":
+                    result_text = await self._spotify.pause()
+                case "resume":
+                    result_text = await self._spotify.resume()
+                case "next":
+                    result_text = await self._spotify.next_track()
+                case "previous":
+                    result_text = await self._spotify.previous_track()
+                case "volume":
+                    result_text = await self._spotify.set_volume(
+                        music_action.value or 50
+                    )
+                case _:
+                    result_text = confirmation
+        except Exception as exc:
+            logger.error("Spotify command failed: %s", exc)
+            return RouterResponse(
+                intent=Intent.MUSICA,
+                text="Ha habido un error al controlar la música.",
+                music_action=music_action,
+            )
+
+        return RouterResponse(
+            intent=Intent.MUSICA,
+            text=result_text or confirmation,
+            music_action=music_action,
         )
 
     async def _handle_general(self, text: str) -> RouterResponse:

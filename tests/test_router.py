@@ -25,14 +25,32 @@ def mock_ha_client():
 
 
 @pytest.fixture
-def router(mock_local_llm, mock_cloud_llm, mock_ha_client):
+def mock_spotify_client():
+    client = AsyncMock()
+    client.available = True
+    client.play_track.return_value = "Reproduciendo Despacito de Luis Fonsi."
+    client.play_artist.return_value = "Reproduciendo música de Bad Bunny."
+    client.play_album.return_value = "Reproduciendo Un Verano Sin Ti de Bad Bunny."
+    client.play_playlist.return_value = "Reproduciendo la lista Top Hits."
+    client.pause.return_value = "Música pausada."
+    client.resume.return_value = "Reanudando la música."
+    client.next_track.return_value = "Siguiente canción."
+    client.previous_track.return_value = "Canción anterior."
+    client.set_volume.return_value = "Volumen al 70%."
+    return client
+
+
+@pytest.fixture
+def router(mock_local_llm, mock_cloud_llm, mock_ha_client, mock_spotify_client):
     return IntentRouter(
         local_llm=mock_local_llm,
         cloud_llm=mock_cloud_llm,
         ha_client=mock_ha_client,
+        spotify_client=mock_spotify_client,
         router_model="test-model",
         domotica_model="test-model",
         general_model="test-model",
+        musica_model="test-model",
         use_cloud=False,
     )
 
@@ -172,13 +190,140 @@ async def test_general_uses_cloud_when_configured(
 
 
 @pytest.mark.asyncio
-async def test_musica_returns_not_available(router, mock_local_llm):
+async def test_musica_not_available_when_no_spotify(
+    mock_local_llm, mock_cloud_llm, mock_ha_client
+):
+    router_no_spotify = IntentRouter(
+        local_llm=mock_local_llm,
+        cloud_llm=mock_cloud_llm,
+        ha_client=mock_ha_client,
+        spotify_client=None,
+        use_cloud=False,
+    )
     mock_local_llm.chat_json.return_value = '{"intent": "MUSICA"}'
 
-    result = await router.route("pon música")
+    result = await router_no_spotify.route("pon música")
 
     assert result.intent == Intent.MUSICA
     assert "no está disponible" in result.text.lower()
+
+
+@pytest.mark.asyncio
+async def test_musica_not_available_when_spotify_unavailable(
+    mock_local_llm, mock_cloud_llm, mock_ha_client, mock_spotify_client
+):
+    mock_spotify_client.available = False
+    router_unavail = IntentRouter(
+        local_llm=mock_local_llm,
+        cloud_llm=mock_cloud_llm,
+        ha_client=mock_ha_client,
+        spotify_client=mock_spotify_client,
+        use_cloud=False,
+    )
+    mock_local_llm.chat_json.return_value = '{"intent": "MUSICA"}'
+
+    result = await router_unavail.route("pon música")
+
+    assert result.intent == Intent.MUSICA
+    assert "no está disponible" in result.text.lower()
+
+
+@pytest.mark.asyncio
+async def test_musica_play_track(router, mock_local_llm, mock_spotify_client):
+    mock_local_llm.chat_json.side_effect = [
+        '{"intent": "MUSICA"}',
+        json.dumps(
+            {
+                "action": "play_track",
+                "query": "Despacito",
+                "value": None,
+                "confirmation": "Reproduciendo Despacito.",
+            }
+        ),
+    ]
+
+    result = await router.route("pon Despacito")
+
+    assert result.intent == Intent.MUSICA
+    assert result.text == "Reproduciendo Despacito de Luis Fonsi."
+    assert result.music_action.action == "play_track"
+    mock_spotify_client.play_track.assert_called_once_with("Despacito")
+
+
+@pytest.mark.asyncio
+async def test_musica_pause(router, mock_local_llm, mock_spotify_client):
+    mock_local_llm.chat_json.side_effect = [
+        '{"intent": "MUSICA"}',
+        json.dumps(
+            {
+                "action": "pause",
+                "query": None,
+                "value": None,
+                "confirmation": "Música pausada.",
+            }
+        ),
+    ]
+
+    result = await router.route("para la música")
+
+    assert result.intent == Intent.MUSICA
+    assert result.text == "Música pausada."
+    mock_spotify_client.pause.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_musica_volume(router, mock_local_llm, mock_spotify_client):
+    mock_local_llm.chat_json.side_effect = [
+        '{"intent": "MUSICA"}',
+        json.dumps(
+            {
+                "action": "volume",
+                "query": None,
+                "value": 70,
+                "confirmation": "Volumen al 70%.",
+            }
+        ),
+    ]
+
+    result = await router.route("sube el volumen al 70")
+
+    assert result.intent == Intent.MUSICA
+    assert "70%" in result.text
+    mock_spotify_client.set_volume.assert_called_once_with(70)
+
+
+@pytest.mark.asyncio
+async def test_musica_parsing_failure(router, mock_local_llm):
+    mock_local_llm.chat_json.side_effect = [
+        '{"intent": "MUSICA"}',
+        "not valid json",
+    ]
+
+    result = await router.route("pon algo de música")
+
+    assert result.intent == Intent.MUSICA
+    assert "no he entendido" in result.text.lower()
+
+
+@pytest.mark.asyncio
+async def test_musica_spotify_failure(router, mock_local_llm, mock_spotify_client):
+    mock_local_llm.chat_json.side_effect = [
+        '{"intent": "MUSICA"}',
+        json.dumps(
+            {
+                "action": "play_track",
+                "query": "Despacito",
+                "value": None,
+                "confirmation": "Reproduciendo Despacito.",
+            }
+        ),
+    ]
+    mock_spotify_client.play_track.side_effect = RuntimeError("connection refused")
+
+    result = await router.route("pon Despacito")
+
+    assert result.intent == Intent.MUSICA
+    assert "error" in result.text.lower()
 
 
 @pytest.mark.asyncio

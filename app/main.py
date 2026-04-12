@@ -14,6 +14,7 @@ from app.services.home_assistant.client import HomeAssistantClient
 from app.services.llm.cloud import CloudLLM
 from app.services.llm.local import LocalLLM
 from app.services.llm.router import IntentRouter
+from app.services.music.spotify import SpotifyClient
 
 # 3 seconds of 16 kHz, 16-bit mono PCM
 RECORDING_LIMIT = 16000 * 2 * 3
@@ -55,13 +56,24 @@ async def lifespan(application: FastAPI) -> AsyncGenerator[None]:
         token=config.home_assistant.token,
     )
 
+    spotify_client = None
+    if config.spotify.client_id:
+        spotify_client = SpotifyClient(
+            client_id=config.spotify.client_id,
+            client_secret=config.spotify.client_secret,
+            redirect_uri=config.spotify.redirect_uri,
+            token_cache_path=config.spotify.token_cache_path,
+        )
+
     application.state.router = IntentRouter(
         local_llm=local_llm,
         cloud_llm=cloud_llm,
         ha_client=ha_client,
+        spotify_client=spotify_client,
         router_model=config.llm.router_model,
         domotica_model=config.llm.domotica_model,
         general_model=config.llm.general_model,
+        musica_model=config.llm.musica_model,
         use_cloud=config.llm.use_cloud,
     )
 

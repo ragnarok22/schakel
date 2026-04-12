@@ -26,10 +26,18 @@ class LLMConfig(BaseModel):
     router_model: str = "llama3:8b"
     general_model: str = "llama3:8b"
     domotica_model: str = "llama3:8b"
+    musica_model: str = "llama3:8b"
     cloud_api_key: str = ""
     cloud_base_url: str = "https://api.openai.com/v1"
     cloud_model: str = "gpt-4o-mini"
     use_cloud: bool = False
+
+
+class SpotifyConfig(BaseModel):
+    client_id: str = ""
+    client_secret: str = ""
+    redirect_uri: str = "http://localhost:8888/callback"
+    token_cache_path: str = ".spotify_cache"
 
 
 class AppConfig(BaseModel):
@@ -37,6 +45,7 @@ class AppConfig(BaseModel):
     home_assistant: HomeAssistantConfig
     audio: AudioConfig = AudioConfig()
     llm: LLMConfig = LLMConfig()
+    spotify: SpotifyConfig = SpotifyConfig()
 
 
 def load_config(config_path: str = "config.yaml") -> AppConfig:

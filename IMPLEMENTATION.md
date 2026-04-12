@@ -33,8 +33,11 @@ Move the project out of the dev environment and onto real hardware.
 - **Containerization** — Two-stage `Dockerfile` (uv builder + slim runtime with `libgomp1`) and `compose.yaml` with Schakel + Ollama services. Volume mounts for `config.yaml` (secrets), HuggingFace model cache (Whisper), and piper voice files. Docker-aware `config.yaml.example` template. Added `docker-build`, `docker-up`, `docker-down`, and `docker-logs` Makefile targets.
 - **Hardware** — ESPHome config for the M5Stack Atom Echo (`esphome/atom-echo.yaml`): I2S microphone, I2S speaker, status LED, button, WiFi. Note: a custom ESPHome external component is needed to bridge the Atom Echo to Schakel's raw WebSocket protocol (the built-in `voice_assistant` speaks HA's pipeline protocol).
 
-## Phase 5: The DJ (pending)
+## Phase 5: The DJ (done)
 
-Once the home automation system is robust and private, integrate music control.
+Integrate music control via Spotify.
 
-- **Music Agent** — Implement `services/music/spotify.py`. Update `router.py` so that when the LLM detects a "play music" intent, it sends a command to the Spotify API (or to Home Assistant if using a music add-on) instead of producing a spoken response.
+- **Spotify Client** — Implemented `services/music/spotify.py`. Thin async wrapper around `spotipy` for voice-controlled playback: search + play tracks/artists/albums/playlists, pause, resume, skip, volume. Uses OAuth2 Authorization Code flow with `CacheFileHandler` for automatic token refresh. All spotipy calls run in `asyncio.to_thread` to avoid blocking.
+- **Music Agent** — Added `MUSICA_SYSTEM_PROMPT` and `_handle_musica()` to `router.py`. The LLM translates natural language to a structured music command JSON (`action`, `query`, `value`, `confirmation`), then the router dispatches to the matching `SpotifyClient` method. Confirmation text comes from actual Spotify search results, not the LLM guess.
+- **Config** — Added `SpotifyConfig` (client_id, client_secret, redirect_uri, token_cache_path) with empty defaults so existing setups without Spotify config continue to work. Added `musica_model` to `LLMConfig`.
+- **Graceful degradation** — When Spotify is not configured or no cached token exists, the MUSICA intent returns "La música no está disponible todavía." instead of crashing. One-time OAuth setup via `python -m app.services.music.spotify`.
