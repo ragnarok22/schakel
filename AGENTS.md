@@ -43,6 +43,14 @@ Two LLM backends exist under `app/services/llm/`: `local.py` (e.g. Llama-3-8B) f
 
 `app/core/config.py` loads `config.yaml` at startup into Pydantic models (`AppConfig` -> `ServerConfig` + `HomeAssistantConfig`). The validated config is stored on `app.state.config` during the FastAPI lifespan.
 
+## Agent System Prompts
+
+System prompts for all agents are defined as constants in `app/services/llm/router.py` (source of truth):
+
+- **ROUTER_SYSTEM_PROMPT** — Intent classifier. Given user text, outputs `{"intent": "DOMOTICA"|"MUSICA"|"GENERAL"}`. Spanish language. Uses structured JSON output with enum constraint.
+- **DOMOTICA_SYSTEM_PROMPT** — Receives the current HA entity list as context. Translates natural language into an HA action JSON (`{domain, service, target, service_data, confirmation}`). The `confirmation` field is a brief spoken phrase (e.g. "Hecho.", "Temporizador puesto a 10 minutos."). Never generates conversational text.
+- **GENERAL_SYSTEM_PROMPT** — Conversational assistant. Spanish. Max 2-3 sentences. No markdown, lists, or code. Natural spoken language only.
+
 ## Code Style
 
 - Python 3.13+, formatted and linted with `ruff`

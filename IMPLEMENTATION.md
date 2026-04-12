@@ -17,13 +17,14 @@ The server goes from a blind parrot to a machine that can transcribe speech and 
 - **STT (Whisper)** — Connected faster-whisper in `services/audio/stt.py`. When the wake word fires, audio accumulates and is sent to Whisper, which outputs the transcribed text.
 - **TTS (Piper)** — Integrated piper-tts in `services/audio/tts.py`. Converts text into an audio stream returned over the WebSocket to the satellite speaker.
 
-## Phase 3: Brain and Hands (pending)
+## Phase 3: Brain and Hands (done)
 
 Add intelligence to the transcribed text and connect it to the home infrastructure.
 
-- **Home Assistant Client** — Implement `services/home_assistant/client.py`. Using the long-lived access token from config, create an adapter that calls the HA REST/WebSocket API to discover entities and execute services on Zigbee/Wi-Fi devices.
-- **LLM Router** — Implement `services/llm/router.py`. Connect to the language model (OpenAI API or a local model via Ollama). Feed the Whisper transcript to the LLM with the system prompts defined in `AGENTS.md` to classify the intent (`DOMOTICA`, `MUSICA`, `GENERAL`) and dispatch to the appropriate agent.
-- **Main Loop** — Wire everything together: Whisper transcribes -> LLM classifies as home automation -> HA client turns off the plug -> LLM generates confirmation "Plug turned off" -> Piper synthesizes audio -> WebSocket sends it back.
+- **Home Assistant Client** — Implemented `services/home_assistant/client.py`. Async HTTP client (httpx) using the long-lived access token to discover entities (`GET /api/states`) and call services (`POST /api/services/{domain}/{service}`) with HA's native `target`/`service_data` format. Filters to actionable domains for LLM context.
+- **LLM Router** — Implemented `services/llm/router.py`. Two backends: `local.py` (Ollama) and `cloud.py` (OpenAI-compatible). The router classifies intent via structured JSON output, dispatches to DOMOTICA (HA action + brief confirmation) or GENERAL (conversational LLM). MUSICA is stubbed for Phase 5.
+- **TTS** — Implemented `services/audio/tts.py`. Piper voice synthesis with automatic resampling from model native rate to 16 kHz for satellite compatibility.
+- **Main Loop** — Wired the full pipeline: Whisper transcribes -> router classifies intent -> agent handles (HA action or LLM response) -> Piper synthesizes audio -> WebSocket sends bytes back to satellite.
 
 ## Phase 4: Deployment and Satellites (pending)
 
