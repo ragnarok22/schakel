@@ -27,9 +27,10 @@ class LLMConfig(BaseModel):
     general_model: str = "llama3:8b"
     domotica_model: str = "llama3:8b"
     musica_model: str = "llama3:8b"
+    cloud_provider: str = "openai"
     cloud_api_key: str = ""
-    cloud_base_url: str = "https://api.openai.com/v1"
-    cloud_model: str = "gpt-5.4-mini"
+    cloud_base_url: str = ""
+    cloud_model: str = ""
     use_cloud: bool = False
 
 

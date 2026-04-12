@@ -19,9 +19,15 @@ llm:
   domotica_model: "llama3:8b"
   musica_model: "llama3:8b"
   use_cloud: false
+  # cloud_provider: "openai"              # "openai", "anthropic", or "mistral"
   # cloud_api_key: ""
-  # cloud_base_url: "https://api.openai.com/v1"
-  # cloud_model: "gpt-5.4-mini"
+  # cloud_base_url: ""                    # Leave empty to use provider default
+  # cloud_model: ""                       # Leave empty to use provider default
+  #
+  # Provider defaults:
+  #   openai    → gpt-5.4-mini    | also: gpt-5.4-nano, gpt-5.1-mini, o3-mini
+  #   anthropic → claude-sonnet-4-6 | also: claude-opus-4-6, claude-haiku-4-5-20251001
+  #   mistral   → mistral-small-latest | also: mistral-large-latest, mistral-medium-latest
 
 spotify:
   client_id: ""                              # From https://developer.spotify.com/dashboard

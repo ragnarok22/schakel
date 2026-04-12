@@ -46,6 +46,7 @@ async def lifespan(application: FastAPI) -> AsyncGenerator[None]:
     cloud_llm = None
     if config.llm.cloud_api_key:
         cloud_llm = CloudLLM(
+            provider=config.llm.cloud_provider,
             api_key=config.llm.cloud_api_key,
             base_url=config.llm.cloud_base_url,
             model=config.llm.cloud_model,
