@@ -110,4 +110,4 @@ home_assistant:
 
 ## License
 
-Private — all rights reserved.
+MIT License. See [LICENSE](LICENSE) for details.
