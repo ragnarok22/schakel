@@ -1,5 +1,6 @@
 # Schakel Voice
 
+[![GitHub Release](https://img.shields.io/github/v/release/ragnarok22/schakel)](https://github.com/ragnarok22/schakel/releases)
 [![CI](https://github.com/ragnarok22/schakel/actions/workflows/ci.yml/badge.svg)](https://github.com/ragnarok22/schakel/actions/workflows/ci.yml)
 [![Docs](https://github.com/ragnarok22/schakel/actions/workflows/docs.yml/badge.svg)](https://github.com/ragnarok22/schakel/actions/workflows/docs.yml)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-integration-41BDF5?logo=homeassistant)](https://www.home-assistant.io/)
