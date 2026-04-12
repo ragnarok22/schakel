@@ -1,9 +1,10 @@
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import numpy as np
 from fastapi.testclient import TestClient
 
 from app.main import RECORDING_LIMIT, app
+from app.schemas.models import Intent, RouterResponse
 
 
 def _setup_mocks(ww_side_effect, stt_return="enciende la luz"):
@@ -13,16 +14,26 @@ def _setup_mocks(ww_side_effect, stt_return="enciende la luz"):
     mock_stt = MagicMock()
     mock_stt.transcribe.return_value = stt_return
 
+    mock_router = AsyncMock()
+    mock_router.route.return_value = RouterResponse(
+        intent=Intent.DOMOTICA, text="Hecho."
+    )
+
+    mock_tts = MagicMock()
+    mock_tts.synthesize.return_value = b"\x00" * 1000
+
     app.state.ww_detector = mock_ww
     app.state.stt_engine = mock_stt
+    app.state.router = mock_router
+    app.state.tts_engine = mock_tts
     app.state.config = MagicMock()
     app.state.config.audio.wake_word = "alexa"
 
-    return mock_ww, mock_stt
+    return mock_ww, mock_stt, mock_router, mock_tts
 
 
 def test_stays_listening_without_wake_word():
-    mock_ww, mock_stt = _setup_mocks(ww_side_effect=[False, False, False])
+    mock_ww, mock_stt, _, _ = _setup_mocks(ww_side_effect=[False, False, False])
 
     client = TestClient(app)
     chunk = np.zeros(1280, dtype=np.int16).tobytes()
@@ -36,7 +47,7 @@ def test_stays_listening_without_wake_word():
 
 
 def test_wake_word_triggers_recording_and_transcription():
-    mock_ww, mock_stt = _setup_mocks(
+    mock_ww, mock_stt, _, _ = _setup_mocks(
         ww_side_effect=[False, True],
         stt_return="enciende la luz",
     )
@@ -62,6 +73,8 @@ def test_transcription_error_resets_to_listening():
 
     app.state.ww_detector = mock_ww
     app.state.stt_engine = mock_stt
+    app.state.router = AsyncMock()
+    app.state.tts_engine = MagicMock()
     app.state.config = MagicMock()
     app.state.config.audio.wake_word = "alexa"
 
@@ -76,3 +89,26 @@ def test_transcription_error_resets_to_listening():
 
     # Despite the error, we should be back in LISTENING and processing chunks
     assert mock_ww.process_chunk.call_count == 3
+
+
+def test_full_pipeline_transcribe_route_tts_send():
+    mock_ww, mock_stt, mock_router, mock_tts = _setup_mocks(
+        ww_side_effect=[True],
+        stt_return="apaga la luz",
+    )
+    mock_router.route.return_value = RouterResponse(
+        intent=Intent.DOMOTICA, text="Luz apagada."
+    )
+    mock_tts.synthesize.return_value = b"\x00\x01" * 500
+
+    client = TestClient(app)
+
+    with client.websocket_connect("/ws/audio") as ws:
+        ws.send_bytes(b"\x00" * 1280)  # wake word detected -> RECORDING
+        ws.send_bytes(b"\x00" * RECORDING_LIMIT)  # fills buffer -> pipeline
+        audio_back = ws.receive_bytes()
+
+    mock_stt.transcribe.assert_called_once()
+    mock_router.route.assert_called_once_with("apaga la luz")
+    mock_tts.synthesize.assert_called_once_with("Luz apagada.")
+    assert audio_back == b"\x00\x01" * 500
