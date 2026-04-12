@@ -1,4 +1,7 @@
-.PHONY: format lint test check
+.PHONY: dev format lint test check
+
+dev:
+	uv run uvicorn app.main:app --reload
 
 format:
 	uv run ruff format .
