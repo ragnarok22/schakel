@@ -1,6 +1,12 @@
 # Schakel Voice
 
-Orchestrator middleware for home automation and local voice assistance. Schakel sits between a voice satellite and Home Assistant, routing spoken commands through STT, an intent classifier, and specialized agents (home automation, music, general conversation) before responding via TTS.
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.13+](https://img.shields.io/badge/python-3.13+-blue.svg)](https://www.python.org/downloads/)
+[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-blue.svg)](https://ragnarok22.github.io/schakel/)
+
+Orchestrator middleware for home automation and local voice assistance. Schakel sits between a voice satellite (M5Stack Atom Echo) and Home Assistant, routing spoken commands through STT, an intent classifier, and specialized agents before responding via TTS.
+
+**[Documentation](https://ragnarok22.github.io/schakel/)** | **[Configuration Guide](https://ragnarok22.github.io/schakel/getting-started/configuration/)** | **[Agent Architecture](https://ragnarok22.github.io/schakel/architecture/agents/)**
 
 ## Architecture
 
@@ -55,18 +61,11 @@ flowchart TB
 Audio flows through a two-state WebSocket pipeline:
 
 1. **LISTENING** — streams audio through wake word detection (openwakeword). All audio is discarded until the wake word is heard.
-2. **RECORDING** — buffers audio until the recording limit is reached, then runs the full pipeline: Whisper STT -> intent classification -> agent dispatch -> Piper TTS -> audio response back to the satellite.
+2. **RECORDING** — buffers audio for 3 seconds, then runs the full pipeline: Whisper STT → intent classification → agent dispatch → Piper TTS → audio response back to the satellite.
 
-## Prerequisites
+The intent router classifies each utterance as **DOMOTICA** (device control), **MUSICA** (Spotify playback), or **GENERAL** (conversation), and dispatches to the corresponding agent. See [AGENTS.md](AGENTS.md) for the full behavioral contracts.
 
-- Python 3.13+
-- [uv](https://docs.astral.sh/uv/)
-- A running Home Assistant instance
-- [Ollama](https://ollama.com/) running locally (or a cloud LLM API key)
-- (Optional) Spotify Developer credentials for music control
-- (Optional) Docker for containerized deployment
-
-## Setup
+## Quick Start
 
 ```bash
 # Install dependencies
@@ -74,72 +73,22 @@ uv sync
 
 # Copy and edit the config
 cp config.yaml.example config.yaml
-```
 
-Edit `config.yaml` with your Home Assistant URL/token and adjust audio, LLM, and Spotify settings as needed (see [Configuration](#configuration) below).
-
-### Spotify setup (optional)
-
-1. Create an app at [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) and note the client ID and secret.
-2. Add `http://localhost:8888/callback` as a redirect URI in the Spotify app settings.
-3. Fill in the `spotify` section of `config.yaml`.
-4. Run the one-time OAuth flow to cache your token:
-
-```bash
-uv run python -m app.services.music.spotify
-```
-
-If Spotify is not configured, the MUSICA intent gracefully returns "La musica no esta disponible todavia." instead of crashing.
-
-## Usage
-
-```bash
 # Start the dev server
 make dev
-
-# Or directly
-uv run uvicorn app.main:app --reload
 ```
 
-The service exposes:
+### Prerequisites
 
-- `GET /` — health check
-- `WS /ws/audio` — audio WebSocket (16-bit PCM, 16 kHz, mono)
-
-### Docker
-
-```bash
-make docker-build   # Build the image
-make docker-up      # Start Schakel + Ollama containers
-make docker-down    # Stop containers
-make docker-logs    # Tail Schakel logs
-```
-
-The `compose.yaml` includes Schakel and Ollama as services, with volume mounts for `config.yaml`, HuggingFace model cache (Whisper), and Piper voice files.
-
-### Voice satellite
-
-An ESPHome config for the M5Stack Atom Echo is included at `esphome/atom-echo.yaml`. It configures the I2S microphone, speaker, status LED, and button. Note: a custom ESPHome external component is needed to bridge the Atom Echo to Schakel's raw WebSocket protocol (the built-in `voice_assistant` component speaks HA's pipeline protocol).
-
-## Development
-
-```bash
-make format   # Auto-format and auto-fix lint issues
-make lint     # Check formatting and lint without modifying files
-make test     # Run tests (56 test cases)
-make check    # lint + test
-make help     # Show available targets
-```
-
-Run a single test:
-
-```bash
-uv run pytest tests/test_router.py::test_classify_domotica -v
-```
+- Python 3.13+ and [uv](https://docs.astral.sh/uv/)
+- A running [Home Assistant](https://www.home-assistant.io/) instance with a long-lived access token
+- [Ollama](https://ollama.com/) with a pulled model (`ollama pull llama3:8b`), or a cloud LLM API key
+- (Optional) [Spotify Developer](https://developer.spotify.com/dashboard) credentials
+- (Optional) M5Stack Atom Echo for the voice satellite
 
 ## Configuration
 
-Schakel reads `config.yaml` at startup. All sections except `server` and `home_assistant` are optional and have sensible defaults.
+Schakel reads `config.yaml` at startup. Only `server` and `home_assistant` are required — everything else has sensible defaults.
 
 ```yaml
 server:
@@ -152,26 +101,82 @@ home_assistant:
 
 audio:
   wake_word: "alexa"              # openwakeword model name
-  stt_model: "tiny"               # faster-whisper model (tiny/small/medium/large)
+  stt_model: "tiny"               # faster-whisper: tiny/small/medium/large
   stt_language: "es"
-  tts_voice: "/path/to/es_ES-davefx-medium.onnx"  # Piper ONNX voice
+  tts_voice: "/path/to/es_ES-davefx-medium.onnx"
 
 llm:
   ollama_url: "http://localhost:11434"
-  router_model: "llama3:8b"       # Fast model for intent classification
+  router_model: "llama3:8b"
   general_model: "llama3:8b"
   domotica_model: "llama3:8b"
   musica_model: "llama3:8b"
-  use_cloud: false
+  use_cloud: false                # set true + cloud_api_key to use a cloud provider
+  # cloud_provider: "openai"      # "openai", "anthropic", or "mistral"
   # cloud_api_key: ""
-  # cloud_base_url: "https://api.openai.com/v1"
-  # cloud_model: "gpt-5.4-mini"
+  # cloud_model: ""               # empty = provider default
 
 spotify:
   client_id: ""
   client_secret: ""
   redirect_uri: "http://localhost:8888/callback"
   token_cache_path: ".spotify_cache"
+```
+
+For a full walkthrough of all options including cloud LLM providers, see the [Configuration Guide](https://ragnarok22.github.io/schakel/getting-started/configuration/).
+
+### Spotify setup (optional)
+
+1. Create an app at [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard).
+2. Add `http://localhost:8888/callback` as a redirect URI.
+3. Fill in the `spotify` section of `config.yaml`.
+4. Run the one-time OAuth flow:
+
+```bash
+uv run python -m app.services.music.spotify
+```
+
+If Spotify is not configured, the music agent gracefully returns a "not available" message.
+
+## Endpoints
+
+- `GET /` — health check
+- `WS /ws/audio` — audio WebSocket (16-bit PCM, 16 kHz, mono)
+- `GET /docs` — Swagger UI (auto-generated)
+- `GET /redoc` — ReDoc (auto-generated)
+
+## Voice Satellite
+
+An ESPHome config for the M5Stack Atom Echo is included at `esphome/atom-echo.yaml`. It configures the I2S microphone, speaker, status LED, and button for 16 kHz, 16-bit mono audio. See the [hardware docs](https://ragnarok22.github.io/schakel/hardware/atom-echo/) for flashing instructions.
+
+> **Note:** A custom ESPHome external component is needed to bridge the Atom Echo to Schakel's raw WebSocket protocol. The built-in `voice_assistant` component speaks HA's pipeline protocol, which is a different format.
+
+## Docker
+
+```bash
+make docker-build   # Build the image
+make docker-up      # Start Schakel + Ollama containers
+make docker-down    # Stop containers
+make docker-logs    # Tail Schakel logs
+```
+
+The `compose.yaml` runs Schakel and Ollama as services, with volume mounts for config, HuggingFace model cache, and Piper voice files. See the [deployment docs](https://ragnarok22.github.io/schakel/deployment/docker/) for details.
+
+## Development
+
+```bash
+make format   # Auto-format and auto-fix lint issues
+make lint     # Check formatting and lint without modifying files
+make test     # Run tests
+make check    # lint + test
+make docs     # Serve documentation locally at http://127.0.0.1:8001
+make help     # Show all available targets
+```
+
+Run a single test:
+
+```bash
+uv run pytest tests/test_router.py::test_classify_domotica -v
 ```
 
 ## License
